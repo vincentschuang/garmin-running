@@ -19,9 +19,10 @@ CSV_PATH = BASE_DIR / "Activities.csv"
 PLAN_PATH = BASE_DIR / "training_plan.json"
 OUT_JS_PATH = BASE_DIR / "data.js"
 
-# Strip administrative location prefixes Garmin automatically prepends (e.g. "某區 - 基礎", "某市 跑步")
+# Strip administrative location prefixes Garmin automatically prepends (e.g. "某區 - 基礎", "某市 跑步", "X District - Running")
 _LOCATION_PREFIX_RE = re.compile(
-    r"^(?:[\u4e00-\u9fff]{1,5}(?:市|縣|區|鄉|鎮|里)\s*(?:[-–—]\s*|\s+))+"
+    r"^(?:(?:[\u4e00-\u9fff]{1,5}(?:市|縣|區|鄉|鎮|里)|[A-Za-z][A-Za-z\s]{1,25}\b(?:City|District|County|Township))\s*(?:[-–—]\s*|\s+))+",
+    re.IGNORECASE,
 )
 
 

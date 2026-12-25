@@ -41,18 +41,30 @@
 
 | 檔案 | 用途 |
 | :--- | :--- |
-| `Activities.csv` | Garmin Connect 匯出的活動原始檔（**已去識別化，更新時自動移除地點前綴**） |
+| `Activities.csv` | Garmin Connect 活動紀錄檔（**已去識別化，同步時自動移除地點前綴**） |
 | `training_plan.json` | 目標設定、心率區間、4 週滾動課表、異常紀錄清單、每週覆盤日誌 |
+| `sync_garmin.py` | 純 Python 同步腳本（零外部套件）：透過 Garmin Connect Personal API 拉取最新跑步活動、去識別化並觸發重建 |
 | `update_dashboard.py` | 純 Python 腳本（零外部套件）：解析 CSV + JSON → 產出 `data.js` 並印出每週摘要 |
 | `data.js` | 由 `update_dashboard.py` 自動產生的網頁資料檔（請勿手動修改） |
 | `index.html` / `styles.css` / `app.js` | 離線互動儀表板（直接開啟 `index.html` 或透過 GitHub Pages 檢視，支援瀏覽器內直接編修課表與拖曳預覽 CSV） |
+| `.github/workflows/sync-garmin.yml` | GitHub Actions 每日排程（每天 UTC+8 23:30 自動同步 Garmin 數據並推送更新） |
+
+---
+
+## ⚙️ 每日自動同步設定（Garmin Connect Personal API + GitHub Actions）
+
+1. 在 Garmin Connect 網頁建立 Personal API Key（建議效期選 1 年，建立後僅顯示一次請妥善保存）。
+2. 到本儲存庫的 **Settings → Secrets and variables → Actions → New repository secret**：
+   - **Name**: `GARMIN_PERSONAL_API_KEY`
+   - **Secret**: 貼上剛建立的 Personal API Key
+3. 到 **Actions → Sync Garmin Running Data → Run workflow** 即可立即手動測試一次；之後系統將於每天 **23:30（UTC+8）** 自動同步最新跑步紀錄、自動去除標題地點前綴並更新儀表板。
 
 ---
 
 ## 🔄 每週進度討論標準流程（給未來的 AI 與跑者）
 
 ### 跑者每週動作：
-1. 從 Garmin Connect 匯出最新的 `Activities.csv` 覆蓋專案根目錄的 `Activities.csv`（或透過後續設定的每日自動同步更新）。
+1. 確認每日自動同步已更新最新 `Activities.csv` 與 `data.js`（或手動到 Actions 點擊 Run workflow）。
 2. 如果在網頁上手動調整過課表，點選網頁右上角「**匯出 training_plan.json**」覆蓋本機檔案。
 3. 開新對話直接說：**「我更新了 Activities.csv，請幫我覆盤本週進度並調整下週課表」**（可順便補充本週體感、痠痛或睡眠狀況）。
 

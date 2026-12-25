@@ -1,0 +1,66 @@
+name: Sync Garmin Running Data
+
+on:
+  schedule:
+    # Runs daily at 23:30 UTC+8 (15:30 UTC), after evening runs sync to Garmin Connect
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "回溯同步天數（預設 30，填 0 代表完整歷史搜尋）"
+        required: false
+        default: "30"
+        type: string
+      force_rebuild:
+        description: "即使沒有新紀錄也強制重建 data.js"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-garmin-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync activities from Garmin Connect Personal API
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          SYNC_DAYS: ${{ github.event.inputs.days || '30' }}
+          FORCE_REBUILD: ${{ github.event.inputs.force_rebuild || 'false' }}
+        run: |
+          if [ -z "$GARMIN_PERSONAL_API_KEY" ]; then
+            echo "::error::Missing repository secret GARMIN_PERSONAL_API_KEY. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          EXTRA_ARGS=""
+          if [ "$FORCE_REBUILD" = "true" ]; then
+            EXTRA_ARGS="--force-rebuild"
+          fi
+          python3 sync_garmin.py --days "$SYNC_DAYS" $EXTRA_ARGS
+
+      - name: Commit and push updated data
+        run: |
+          if git diff --quiet Activities.csv data.js; then
+            echo "No changes to Activities.csv or data.js."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Activities.csv data.js
+          TODAY=$(TZ=Asia/Taipei date +%Y-%m-%d)
+          git commit -m "chore(garmin): sync running activities ($TODAY)"
+          git push
