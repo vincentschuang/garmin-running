@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Sub-1:40 — 跑步進度與課表追蹤</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🏃</div>
+        <div>
+          <h1 id="goalTitle">Project Sub-1:40 — 擊敗 Amber Heard</h1>
+          <p class="subtitle">
+            <span id="dataFreshness">載入中...</span>
+            <span class="dot">•</span>
+            <span id="modeBadge">路線 B</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="unsavedBadge" class="unsaved-badge hidden">● 有網頁修改尚未匯出</span>
+        <label class="btn btn-secondary" title="直接選擇 Garmin 匯出的 Activities.csv 即時預覽">
+          📂 載入 CSV 預覽
+          <input type="file" id="csvUpload" accept=".csv" hidden />
+        </label>
+        <button id="exportPlanBtn" class="btn btn-primary" title="下載更新後的 training_plan.json 覆蓋本機檔案">
+          💾 匯出課表 JSON
+        </button>
+        <button id="resetLocalBtn" class="btn btn-ghost hidden" title="清除瀏覽器暫存修改，還原為本機檔案版本">
+          ↺ 還原檔案版
+        </button>
+      </div>
+    </header>
+
+    <!-- Boss Battle / Target Tracker -->
+    <section class="boss-card card">
+      <div class="boss-header">
+        <div>
+          <span class="eyebrow">2028 半馬終極挑戰 · BOSS TRACKER</span>
+          <h2>目標：突破 <span class="text-rose" id="rivalTimeText">1:39:54</span>（<span id="rivalPaceText">4:44</span>/km）</h2>
+          <p class="muted" id="priorityNote"></p>
+        </div>
+        <div class="boss-stats">
+          <div class="mini-stat">
+            <span class="mini-label">目前推估半馬</span>
+            <strong id="estHmTime" class="text-cyan">--</strong>
+            <small id="estHmPace">-- /km</small>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">目前推估 10K</span>
+            <strong id="est10kTime">--</strong>
+            <small>階段一目標 &lt; 50:00</small>
+          </div>
+          <div class="mini-stat highlight-gap">
+            <span class="mini-label">距離 Amber Heard</span>
+            <strong id="gapToRival" class="text-amber">--</strong>
+            <small>尚需縮短</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-track-wrap">
+        <div class="progress-labels">
+          <span>起跑基準 (2:15:00)</span>
+          <span id="progressPctLabel">進度 --%</span>
+          <span class="text-rose">🏆 Amber Heard 1:39:54</span>
+        </div>
+        <div class="progress-track">
+          <div id="bossProgressBar" class="progress-fill" style="width: 0%"></div>
+          <div class="progress-milestone" style="left: 57%" title="2:00:00 里程碑">
+            <span>2:00</span>
+          </div>
+          <div class="progress-milestone" style="left: 71%" title="1:50:00 里程碑">
+            <span>1:50</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card card">
+        <span class="kpi-label">最新一週跑量</span>
+        <div class="kpi-value" id="kpiWeekDist">--</div>
+        <div class="kpi-sub" id="kpiWeekSub">--</div>
+      </div>
+      <div class="kpi-card card">
+        <span class="kpi-label">有氧效率 (EF)</span>
+        <div class="kpi-value text-emerald" id="kpiEf">--</div>
+        <div class="kpi-sub" id="kpiEfSub">--</div>
+      </div>
+      <div class="kpi-card card">
+        <span class="kpi-label">近 30 天輕鬆心率佔比</span>
+        <div class="kpi-value text-cyan" id="kpiEasyPct">--</div>
+        <div class="kpi-sub" id="kpiCadenceSub">--</div>
+      </div>
+      <div class="kpi-card card">
+        <span class="kpi-label">最長距離 PB / 累計里程</span>
+        <div class="kpi-value text-amber" id="kpiLongest">--</div>
+        <div class="kpi-sub" id="kpiTotalKm">--</div>
+      </div>
+    </section>
+
+    <!-- Interactive 4-Week Schedule -->
+    <section class="card schedule-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">TRAINING SCHEDULE · 可點擊任意日期調整課表</span>
+          <h2>4 週滾動課表（路線 B：3 跑 ＋ 肌力）</h2>
+        </div>
+        <div class="week-controls">
+          <div id="weekTabs" class="tabs"></div>
+          <button id="addWeekBtn" class="btn btn-secondary btn-sm">+ 新增一週</button>
+        </div>
+      </div>
+
+      <div id="weekMetaBar" class="week-meta-bar"></div>
+      <div id="scheduleGrid" class="schedule-grid"></div>
+    </section>
+
+    <!-- Charts Row -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <div class="section-header compact">
+          <div>
+            <span class="eyebrow">AEROBIC EFFICIENCY</span>
+            <h3>每月有氧效率 (EF) 成長曲線</h3>
+          </div>
+          <span class="pill pill-emerald">EF = 速度 ÷ 心率</span>
+        </div>
+        <div id="efChartWrap" class="svg-chart-wrap"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="section-header compact">
+          <div>
+            <span class="eyebrow">WEEKLY VOLUME (LAST 16 WEEKS)</span>
+            <h3>每週跑量 (km) 與目標線</h3>
+          </div>
+          <span class="pill pill-cyan">階段一目標 25 km/週</span>
+        </div>
+        <div id="weeklyChartWrap" class="svg-chart-wrap"></div>
+      </div>
+    </section>
+
+    <!-- HR Polarization + Zones + Roadmap -->
+    <section class="two-col-grid">
+      <div class="card">
+        <div class="section-header compact">
+          <div>
+            <span class="eyebrow">80/20 POLARIZATION MONITOR</span>
+            <h3>心率強度分佈（避開灰色地帶）</h3>
+          </div>
+        </div>
+        <div id="hrZoneComparison" class="hr-comparison"></div>
+
+        <div class="divider"></div>
+        <h4 class="sub-heading">個人心率與配速區間參考</h4>
+        <div id="zonesList" class="zones-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header compact">
+          <div>
+            <span class="eyebrow">ROADMAP TO 2028</span>
+            <h3>擊敗 Amber Heard 三階段路線圖</h3>
+          </div>
+        </div>
+        <div id="roadmapList" class="roadmap-list"></div>
+
+        <div class="divider"></div>
+        <div class="section-header compact">
+          <h4 class="sub-heading">每週覆盤日誌</h4>
+          <button id="addReviewBtn" class="btn btn-ghost btn-sm">+ 新增紀錄</button>
+        </div>
+        <div id="reviewsList" class="reviews-list"></div>
+      </div>
+    </section>
+
+    <!-- Nutrition & Fueling Section -->
+    <section class="card nutrition-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">NUTRITION &amp; FUELING · 夜跑 × 路線 B 專屬</span>
+          <h2>🍽️ 營養補充與跑前跑後補給建議</h2>
+        </div>
+        <div class="weight-calc-box">
+          <label for="weightInput">體重換算</label>
+          <input type="number" id="weightInput" min="35" max="150" step="0.5" value="65" />
+          <span>kg</span>
+        </div>
+      </div>
+
+      <p id="nutritionContextNote" class="muted" style="margin-bottom:14px;"></p>
+
+      <!-- Dynamic Macro Targets -->
+      <div id="macroTargetsGrid" class="macro-grid"></div>
+
+      <!-- Day Type Cards -->
+      <div id="nutritionDaysGrid" class="nutrition-days-grid"></div>
+
+      <div class="divider"></div>
+      <h4 class="sub-heading">💊 循證營養補給品分級表（按優先度排序）</h4>
+      <div id="supplementsGrid" class="supplements-grid"></div>
+    </section>
+
+    <!-- Recent Runs Table -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">GARMIN ACTIVITY LOG</span>
+          <h2>跑步紀錄明細</h2>
+        </div>
+        <div class="filter-pills" id="runFilters">
+          <button class="filter-btn active" data-filter="all">全部跑步</button>
+          <button class="filter-btn" data-filter="base">基礎跑</button>
+          <button class="filter-btn" data-filter="quality">品質課 (節奏/閾值/速度)</button>
+          <button class="filter-btn" data-filter="anomaly">異常紀錄</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="runs-table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>標題</th>
+              <th>距離 (km)</th>
+              <th>時間</th>
+              <th>平均配速</th>
+              <th>均 / 最高心率</th>
+              <th>步頻</th>
+              <th>有氧 TE</th>
+              <th>效率 EF</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="runsTableBody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <button id="toggleMoreRunsBtn" class="btn btn-ghost btn-sm">顯示全部紀錄</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tooltip Floating Element -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <!-- Edit Day Modal -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">編輯課表</h3>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="editDayForm" class="modal-body">
+        <div class="form-row">
+          <label>
+            課表類型
+            <select id="editType">
+              <option value="easy">基礎輕鬆跑 (Easy)</option>
+              <option value="long">長距離有氧 (Long)</option>
+              <option value="tempo">節奏 / 閾值品質課 (Tempo/T)</option>
+              <option value="strength">下肢肌力 / 核心 (Strength)</option>
+              <option value="rest">休息 / 伸展 (Rest)</option>
+            </select>
+          </label>
+          <label>
+            狀態
+            <select id="editStatus">
+              <option value="pending">待完成</option>
+              <option value="done">已完成</option>
+              <option value="skipped">略過 / 調整</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          標題
+          <input type="text" id="editTitle" required />
+        </label>
+        <div class="form-row">
+          <label>
+            目標距離 (km)
+            <input type="number" id="editKm" step="0.5" min="0" />
+          </label>
+          <label>
+            目標時間 (分鐘)
+            <input type="number" id="editMin" step="1" min="0" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            目標心率 (bpm)
+            <input type="text" id="editHr" placeholder="例：130–140" />
+          </label>
+          <label>
+            目標配速 (/km)
+            <input type="text" id="editPace" placeholder="例：6:05–6:20" />
+          </label>
+        </div>
+        <label>
+          備註 / 體感紀錄
+          <textarea id="editNotes" rows="3"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">取消</button>
+          <button type="submit" class="btn btn-primary">儲存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Review Modal -->
+  <div id="reviewModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>新增每週覆盤筆記</h3>
+        <button id="closeReviewModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="reviewForm" class="modal-body">
+        <div class="form-row">
+          <label>
+            日期
+            <input type="date" id="revDate" required />
+          </label>
+          <label>
+            週次標題
+            <input type="text" id="revLabel" placeholder="例：2026-W48 覆盤" required />
+          </label>
+        </div>
+        <label>
+          本週總結 / 體感
+          <textarea id="revSummary" rows="3" placeholder="記錄本週跑量、心率控制、腿部疲勞度..." required></textarea>
+        </label>
+        <label>
+          下週重點調整
+          <textarea id="revFocus" rows="2" placeholder="下週要留意的配速、心率或肌力調整..." required></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelReviewModalBtn" class="btn btn-ghost">取消</button>
+          <button type="submit" class="btn btn-primary">加入日誌</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

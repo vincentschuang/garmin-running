@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets & Garmin Connect tokens (never commit credentials!)
+.env
+.env.*
+*.key
+*.pem
+.garth/
+garmin_tokens/
+token.json
+credentials.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
